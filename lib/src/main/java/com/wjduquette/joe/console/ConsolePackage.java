@@ -98,7 +98,7 @@ public class ConsolePackage extends NativePackage {
     }
 
     //-------------------------------------------------------------------------
-    // The Console Type
+    // The Console Singleton
 
     private class ConsoleProxy extends ProxyType<Void> {
         //---------------------------------------------------------------------
@@ -111,16 +111,17 @@ public class ConsolePackage extends NativePackage {
         ConsoleProxy() {
             super("Console");
             staticType();
-            staticMethod("args",      this::_args);
-            staticMethod("cd",        this::_cd);
-            staticMethod("exec",      this::_exec);
-            staticMethod("exit",      this::_exit);
-            staticMethod("mkdir",     this::_mkdir);
-            staticMethod("pwd",       this::_pwd);
-            staticMethod("read",      this::_read);
-            staticMethod("readFile",  this::_readFile);
-            staticMethod("readLines", this::_readLines);
-            staticMethod("writeFile", this::_writeFile);
+            staticMethod("args",         this::_args);
+            staticMethod("cd",           this::_cd);
+            staticMethod("exec",         this::_exec);
+            staticMethod("exit",         this::_exit);
+            staticMethod("findInFolder", this::_findInFolder);
+            staticMethod("mkdir",        this::_mkdir);
+            staticMethod("pwd",          this::_pwd);
+            staticMethod("read",         this::_read);
+            staticMethod("readFile",     this::_readFile);
+            staticMethod("readLines",    this::_readLines);
+            staticMethod("writeFile",    this::_writeFile);
         }
 
         //---------------------------------------------------------------------
@@ -235,6 +236,41 @@ public class ConsolePackage extends NativePackage {
         }
 
         //**
+        // @static findInFolder
+        // %args folder, [pattern]
+        // %result list
+        // Returns a list of paths of the entries in the given disk
+        // *folder*, a [[joe.Path]] value relative to the
+        // [[static:Console.pwd]]. If given, the *pattern* is
+        // a glob-pattern, as used with [[method:joe.Path.matches]].
+        // Only entries matching the pattern will be included.
+        private Object _findInFolder(Joe joe, Args args) {
+            args.arityRange(1, 2, "Console.findInFolder(folder, [pattern])");
+            var folder = cwd.resolve(joe.toPath(args.next()));
+            var pattern = args.hasNext()
+                ? joe.toString(args.next())
+                : null;
+
+            if (pattern != null) {
+                try (var stream = Files.newDirectoryStream(folder, pattern)) {
+                    var list = new ListValue();
+                    stream.forEach(p -> list.add(p.normalize()));
+                    return list;
+                } catch (Exception ex) {
+                    throw new JoeError("Find failed: " + ex.getMessage(), ex);
+                }
+            } else {
+                try (var stream = Files.newDirectoryStream(folder)) {
+                    var list = new ListValue();
+                    stream.forEach(p -> list.add(p.normalize()));
+                    return list;
+                } catch (Exception ex) {
+                    throw new JoeError("Find failed: " + ex.getMessage(), ex);
+                }
+            }
+        }
+
+        //**
         // @static mkdir
         // %args path
         // Creates the directory given its path, including any required
@@ -251,7 +287,6 @@ public class ConsolePackage extends NativePackage {
             }
             return null;
         }
-
 
         //**
         // @static pwd
@@ -329,7 +364,6 @@ public class ConsolePackage extends NativePackage {
                 throw new JoeError("Could not write file: " + ex.getMessage());
             }
         }
-
     }
 
     //---------------------------------------------------------------------
