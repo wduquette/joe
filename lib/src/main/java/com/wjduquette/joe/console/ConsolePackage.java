@@ -9,6 +9,8 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * A package that provides basic file I/O and command line arguments to
@@ -111,6 +113,7 @@ public class ConsolePackage extends NativePackage {
             staticType();
             staticMethod("args",      this::_args);
             staticMethod("cd",        this::_cd);
+            staticMethod("exec",      this::_exec);
             staticMethod("exit",      this::_exit);
             staticMethod("mkdir",     this::_mkdir);
             staticMethod("pwd",       this::_pwd);
@@ -144,6 +147,76 @@ public class ConsolePackage extends NativePackage {
             args.arity(1, "Console.cd(path)");
             cwd = toResolvedPath(joe, args.next());
             return cwd;
+        }
+
+        //**
+        // @static exec
+        // %args cmd, ...
+        // %args list
+        // %result output
+        // Executes an operating system command and returns all text
+        // output, throwing an `Error` on any IO or execution error
+        // or on a non-zero exit code.
+        //
+        // The command may be passed as a command plus individual
+        // arguments or as a list of the command and its arguments.
+        //
+        // ```joe
+        // var out = Console.exec("ls", "-1");   // OR
+        // var out = Console.exec(["ls", "-1"]);
+        // ```
+        //
+        // No shell expansion is done on the arguments, i.e., the following
+        // will yield an error:
+        //
+        // ```joe
+        // var out = Console.exec("ls", "*.txt");
+        // ```
+        private Object _exec(Joe joe, Args args) {
+            args.arityMin(1, "Console.exec(cmd, ...) or Console.exec(list)");
+            var list = args.expandOrRemaining().remainderAsList().stream()
+                .map(Objects::toString)
+                .toList();
+
+            // FIRST, build and start the process.
+            Process process;
+            try {
+                process = new ProcessBuilder(list)
+                    .directory(cwd.toFile())
+                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.PIPE)
+                    .start();
+            } catch (IOException ex) {
+                throw new JoeError("IO Error on command: " +
+                    ex.getMessage(), ex);
+            }
+
+            // NEXT, wait for it to conclude, and get its output.
+            try {
+                process.waitFor();
+            } catch (InterruptedException ex) {
+                throw new JoeError(
+                    "Executing process interrupted by some thread: "
+                    + ex.getMessage(), ex);
+            }
+
+            String output;
+
+            try (var reader = process.inputReader()) {
+                output = reader.lines().collect(Collectors.joining("\n"));
+            } catch (IOException ex) {
+                throw new JoeError("Error reading execution output: "
+                    + ex.getMessage(), ex);
+            }
+
+            var code = process.exitValue();
+
+            if (code == 0) {
+                return output;
+            } else {
+                throw new JoeError("Execution failed with code " +
+                    code + ":\n" + output);
+            }
         }
 
         //**
