@@ -18,6 +18,7 @@ javadocRoot("com.wjduquette.joe.win",        "javadoc/");
 var jdk = "https://docs.oracle.com/en/java/javase/21/docs/api/";
 javadocRoot("java.lang", jdk + "java.base/");
 javadocRoot("java.util", jdk + "java.base/");
+javadocRoot("java.nio.file",  jdk + "java.base/");
 
 var jfx = "https://openjfx.io/javadoc/21/";
 javadocRoot("javafx.beans.property", jfx + "javafx.base/");

@@ -155,10 +155,11 @@ public class PathType extends ProxyType<Path> {
 
     //**
     // @method matches
-    // %arg pattern
+    // %args pattern
     // %result Boolean
     // Returns `true` if the path matches a Java `PatchMatcher` glob-pattern,
-    // and false otherwise.
+    // and false otherwise. See `getPathMatcher` at
+    // [[java:java.nio.file.FileSystem]] for the pattern syntax.
     private Object _matches(Path path, Joe joe, Args args) {
         args.arity(1, "matches(pattern)");
         var pattern = joe.toString(args.next());
