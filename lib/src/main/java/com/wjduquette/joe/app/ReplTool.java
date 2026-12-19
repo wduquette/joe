@@ -140,7 +140,7 @@ public class ReplTool implements Tool {
                 var result = joe.run("%repl%", line);
 
                 if (result != null) {
-                    System.out.println("-> " + joe.stringify(result));
+                    System.out.println(joe.stringify(result));
                 }
             } catch (SyntaxError ex) {
                 System.out.println(ex.getErrorReport());
