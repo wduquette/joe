@@ -48,6 +48,7 @@ public class StringType extends ProxyType<String> {
         method("length",              this::_length);
         method("lines",               this::_lines);
         method("matches",             this::_matches);
+        method("matchesGlob",         this::_matchesGlob);
         method("repeat",              this::_repeat);
         method("replace",             this::_replace);
         method("replaceAll",          this::_replaceAll);
@@ -337,6 +338,17 @@ public class StringType extends ProxyType<String> {
     private Object _matches(String value, Joe joe, Args args) {
         args.arity(1, "matches(pattern)");
         return value.matches(joe.toString(args.next()));
+    }
+
+    //**
+    // @method matchesGlob
+    // %args pattern
+    // %result Boolean
+    // Returns `true` if this string matches a simple "glob" pattern containing
+    // `*` and `?` wildcards, and `false` otherwise.
+    private Object _matchesGlob(String value, Joe joe, Args args) {
+        args.arity(1, "matchesGlob(pattern)");
+        return value.matches(Joe.globToRegex(joe.toString(args.next())));
     }
 
     //**

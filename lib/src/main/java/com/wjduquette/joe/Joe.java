@@ -663,6 +663,32 @@ public class Joe {
     }
 
     /**
+     * Converts a simple glob pattern ("*" and "?" wildcards) to
+     * a regular expression.
+     * @param glob The glob pattern
+     * @return The regex
+     */
+    public static String globToRegex(String glob) {
+        StringBuilder out = new StringBuilder("^");
+        for (int i = 0; i < glob.length(); ++i) {
+            final char c = glob.charAt(i);
+            switch (c) {
+                case '*': out.append(".*"); break;
+                case '?': out.append('.'); break;
+                case '.': out.append("\\."); break;
+                case '\\': out.append("\\\\"); break;
+                case '+': case '(': case ')': case '^': case '$':
+                case '{': case '}': case '[': case ']': case '|':
+                    out.append('\\').append(c);
+                    break;
+                default: out.append(c);
+            }
+        }
+        out.append('$');
+        return out.toString();
+    }
+
+    /**
      * Returns true if the object is "truthy", i.e., boolean {@code true} or
      * non-null, and false otherwise.
      * @param value The value
