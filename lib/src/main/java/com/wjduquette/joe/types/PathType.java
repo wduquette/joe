@@ -2,6 +2,7 @@ package com.wjduquette.joe.types;
 
 import com.wjduquette.joe.*;
 
+import java.nio.file.FileSystems;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
@@ -38,6 +39,7 @@ public class PathType extends ProxyType<Path> {
         method("getNameCount",   this::_getNameCount);
         method("getParent",      this::_getParent);
         method("isAbsolute",     this::_isAbsolute);
+        method("matches",        this::_matches);
         method("normalize",      this::_normalize);
         method("relativize",     this::_relativize);
         method("resolve",        this::_resolve);
@@ -149,6 +151,25 @@ public class PathType extends ProxyType<Path> {
     private Object _isAbsolute(Path path, Joe joe, Args args) {
         args.arity(0, "isAbsolute()");
         return path.isAbsolute();
+    }
+
+    //**
+    // @method matches
+    // %arg pattern
+    // %result Boolean
+    // Returns `true` if the path matches a Java `PatchMatcher` glob-pattern,
+    // and false otherwise.
+    private Object _matches(Path path, Joe joe, Args args) {
+        args.arity(1, "matches(pattern)");
+        var pattern = joe.toString(args.next());
+
+        try {
+            var matcher = FileSystems.getDefault()
+                .getPathMatcher("glob:" + pattern);
+            return matcher.matches(path);
+        } catch (Exception ex) {
+            throw new JoeError("Path pattern error: " + ex.getMessage(), ex);
+        }
     }
 
     //**
