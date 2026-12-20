@@ -2,6 +2,7 @@ package com.wjduquette.joe.console;
 
 import com.wjduquette.joe.*;
 import com.wjduquette.joe.types.ListValue;
+import com.wjduquette.joe.util.FileTreeWalker;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -53,7 +54,8 @@ public class ConsolePackage extends NativePackage {
     public ConsolePackage() {
         super("joe.console");
 
-        type(new ConsoleProxy());
+        type(new ConsoleSingleton());
+        type(new FileTreeWalkerType());
     }
 
     //-------------------------------------------------------------------------
@@ -100,7 +102,7 @@ public class ConsolePackage extends NativePackage {
     //-------------------------------------------------------------------------
     // The Console Singleton
 
-    private class ConsoleProxy extends ProxyType<Void> {
+    private class ConsoleSingleton extends ProxyType<Void> {
         //---------------------------------------------------------------------
         // Constructor
 
@@ -108,7 +110,7 @@ public class ConsolePackage extends NativePackage {
         // @type Console
         // This static type provides a modicum of access to the console
         // environment, sufficient to writing simple scripts.
-        ConsoleProxy() {
+        ConsoleSingleton() {
             super("Console");
             staticType();
             staticMethod("args",         this::_args);
@@ -116,6 +118,7 @@ public class ConsolePackage extends NativePackage {
             staticMethod("exec",         this::_exec);
             staticMethod("exit",         this::_exit);
             staticMethod("findInFolder", this::_findInFolder);
+            staticMethod("findInTree",   this::_findInTree);
             staticMethod("mkdir",        this::_mkdir);
             staticMethod("pwd",          this::_pwd);
             staticMethod("read",         this::_read);
@@ -268,6 +271,19 @@ public class ConsolePackage extends NativePackage {
                     throw new JoeError("Find failed: " + ex.getMessage(), ex);
                 }
             }
+        }
+
+        //**
+        // @static findInTree
+        // %args root
+        // %result list
+        // Returns a [[FileTreeWalker]] for finding the
+        // [[joe.Path|Paths]] in the file tree with the given *root* folder.
+        // The *root* is relative to the [[static:Console.pwd]] path.
+        private Object _findInTree(Joe joe, Args args) {
+            args.arity(1, "Console.findInTree(root)");
+            var root = cwd.resolve(joe.toPath(args.next()));
+            return new FileTreeWalker(root);
         }
 
         //**
