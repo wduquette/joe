@@ -1140,7 +1140,7 @@ public class Joe {
             var list = new ArrayList<T>();
             for (var item : c) {
                 if (item != null && cls.isAssignableFrom(item.getClass())) {
-                    list.add((T)arg);
+                    list.add((T)item);
                 } else {
                     throw expected("collection of " + classTypeName(cls), arg);
                 }
