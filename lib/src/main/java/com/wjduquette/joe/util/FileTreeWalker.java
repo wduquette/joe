@@ -14,11 +14,17 @@ import java.util.Set;
  */
 @SuppressWarnings("UnusedReturnValue")
 public class FileTreeWalker {
+    public static final List<String> DEFAULT_EXCLUSIONS = List.of(
+        // Skip dot-files and dot-folders (but not "." or "..")
+        "/.[!.]*",
+        "**/.[!.]*"
+    );
+
     //-------------------------------------------------------------------------
     // Instance Variables
 
     // The root of the tree to walk.
-    private Path root = null;
+    private Path root;
 
     // A pattern paths must match to be included in the output.
     private PathMatcher matcher = null;
@@ -36,15 +42,11 @@ public class FileTreeWalker {
     // tree.
     private int maxDepth = Integer.MAX_VALUE;
 
+    // Patterns to exclude.
+    private final List<String> exclusions = new ArrayList<>();
+
     //-------------------------------------------------------------------------
     // Constructors
-
-    /**
-     * Creates a tree walker with default settings.
-     */
-    public FileTreeWalker() {
-        // Nothing to do
-    }
 
     /**
      * Creates a tree walker for the specific root folder.
@@ -52,7 +54,16 @@ public class FileTreeWalker {
      */
     public FileTreeWalker(Path root) {
         this.root = root;
+        exclusions.addAll(DEFAULT_EXCLUSIONS);
     }
+
+    /**
+     * Creates a tree walker with default settings.
+     */
+    public FileTreeWalker() {
+        this(null);
+    }
+
 
     //-------------------------------------------------------------------------
     // Accessors
@@ -75,8 +86,7 @@ public class FileTreeWalker {
      */
     public FileTreeWalker pattern(String globPattern) {
         try {
-            this.matcher = FileSystems.getDefault()
-                .getPathMatcher("glob:" + globPattern);
+            this.matcher = getMatcher(globPattern);
         } catch (Exception ex) {
             throw new JoeError("Expected valid glob pattern, got '" +
                 globPattern + "'", ex);
@@ -126,6 +136,16 @@ public class FileTreeWalker {
     }
 
     /**
+     * Gets the list of excluded patterns. The client may update this as
+     * desired before calling find(). By default, the walker excludes all
+     * dot-files and dot-folders.
+     * @return The list
+     */
+    public List<String> getExclusions() {
+        return exclusions;
+    }
+
+    /**
      * Finds all paths in the folder tree, as modified by the search parameters.
      * Does not follow symbolic links. Folders appear before the files they
      * contain.
@@ -135,35 +155,61 @@ public class FileTreeWalker {
         if (root == null) {
             throw new JoeError("Cannot find paths, root is null.");
         }
-        var result = new ArrayList<Path>();
-         try {
-             Files.walkFileTree(root, Set.of(), maxDepth, new SimpleFileVisitor<>() {
-                 @Override public FileVisitResult preVisitDirectory(
-                     Path dir, BasicFileAttributes attrs
-                 ) {
-                     if (includeFolders && (!dir.equals(root) || includeRoot)) {
-                         if (matcher == null || matcher.matches(dir)) {
-                             result.add(dir);
-                         }
-                     }
-                     return FileVisitResult.CONTINUE;
-                 }
 
-                 @Override public FileVisitResult visitFile(
-                     Path file, BasicFileAttributes attrs
-                 ) {
-                     if (includeFiles) {
-                         if (matcher == null || matcher.matches(file)) {
-                             result.add(file);
-                         }
-                     }
-                     return FileVisitResult.CONTINUE;
-                 }
-             });
-         } catch (IOException ex) {
-             throw new JoeError("Failed to read disk: " + ex.getMessage(), ex);
-         }
+        List<PathMatcher> xps;
+
+        try {
+            xps = exclusions.stream().map(this::getMatcher).toList();
+        } catch (Exception ex) {
+            throw new JoeError("Invalid exclusion pattern(s): " +
+                ex.getMessage(), ex);
+        }
+
+        var result = new ArrayList<Path>();
+        try {
+            Files.walkFileTree(root, Set.of(), maxDepth, new SimpleFileVisitor<>() {
+                @Override public FileVisitResult preVisitDirectory(
+                    Path dir, BasicFileAttributes attrs
+                ) {
+                    if (isExcluded(xps, dir)) return FileVisitResult.SKIP_SUBTREE;
+
+                    if (includeFolders && (!dir.equals(root) || includeRoot)) {
+                        if (matcher == null || matcher.matches(dir)) {
+                            result.add(dir);
+                        }
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override public FileVisitResult visitFile(
+                    Path file, BasicFileAttributes attrs
+                ) {
+                    if (isExcluded(xps, file)) return FileVisitResult.CONTINUE;
+
+                    if (includeFiles) {
+                        if (matcher == null || matcher.matches(file)) {
+                            result.add(file);
+                        }
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException ex) {
+            throw new JoeError("Failed to read disk: " + ex.getMessage(), ex);
+        }
 
         return result;
+    }
+
+    // Checks whether the path matches one of the excluded patterns.
+    private boolean isExcluded(List<PathMatcher> xps, Path path) {
+        for (var xp : xps) {
+            if (xp.matches(path)) return true;
+        }
+        return false;
+    }
+
+    private PathMatcher getMatcher(String pattern) {
+        return FileSystems.getDefault().getPathMatcher("glob:" + pattern);
     }
 }

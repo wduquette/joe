@@ -44,6 +44,8 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
 
         initializer(this::_initializer);
 
+        method("exclude",         this::_exclude);
+        method("excludeAll",      this::_excludeAll);
         method("find",            this::_find);
         method("files",           this::_files);
         method("folders",         this::_folders);
@@ -51,6 +53,7 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
         method("maxDepth",        this::_maxDepth);
         method("pattern",         this::_pattern);
         method("root",            this::_root);
+        method("setExclusions",   this::_setExclusions);
     }
 
     //-------------------------------------------------------------------------
@@ -73,6 +76,31 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
 
     //-------------------------------------------------------------------------
     // Method Implementations
+
+    //**
+    // @method exclude
+    // %args pattern, ...
+    // %result this
+    // Adds additional exclusion patterns to the default list.
+    private Object _exclude(FileTreeWalker walker, Joe joe, Args args) {
+        args.arityMin(1, "exclude(pattern, ...)");
+        while (args.hasNext()) {
+            walker.getExclusions().add(joe.toString(args.next()));
+        }
+        return walker;
+    }
+
+    //**
+    // @method excludeAll
+    // %args list
+    // %result this
+    // Adds a list of exclusion patterns to the default list.
+    private Object _excludeAll(FileTreeWalker walker, Joe joe, Args args) {
+        args.arity(1, "excludeAll(list)");
+        var list = joe.toList(String.class, args.next());
+        walker.getExclusions().addAll(list);
+        return walker;
+    }
 
     //**
     // @method find
@@ -158,6 +186,20 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
     private Object _root(FileTreeWalker walker, Joe joe, Args args) {
         args.arity(1, "root(path)");
         walker.root(joe.toPath(args.next()));
+        return walker;
+    }
+
+    //**
+    // @method setExclusions
+    // %args list
+    // %result this
+    // Sets the excluded patterns to the given *list*, replacing any
+    // previous list.
+    private Object _setExclusions(FileTreeWalker walker, Joe joe, Args args) {
+        args.arity(1, "setExclusions(list)");
+        var list = joe.toList(String.class, args.next());
+        walker.getExclusions().clear();
+        walker.getExclusions().addAll(list);
         return walker;
     }
 }
