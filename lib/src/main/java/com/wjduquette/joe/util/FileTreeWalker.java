@@ -27,10 +27,10 @@ public class FileTreeWalker {
     private boolean includeRoot = false;
 
     // Whether to include normal files in the output.
-    private boolean includeFiles = true;
+    private boolean includeFiles = false;
 
     // Whether to include folders in the output
-    private boolean includeFolders = true;
+    private boolean includeFolders = false;
 
     // How deep to walk. 0 is only the root. By default, walks the entire
     // tree.
@@ -95,7 +95,7 @@ public class FileTreeWalker {
     }
 
     /**
-     * Sets whether to include normal files in the output. Default is true.
+     * Sets whether to include normal files in the output. Default is false.
      * @param flag true or false
      * @return this
      */
@@ -105,7 +105,7 @@ public class FileTreeWalker {
     }
 
     /**
-     * Sets whether to include folders in the output. Default is true.
+     * Sets whether to include folders in the output. Default is false.
      * @param flag true or false
      * @return this
      */
