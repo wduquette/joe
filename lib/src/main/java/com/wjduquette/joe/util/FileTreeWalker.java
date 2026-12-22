@@ -14,6 +14,11 @@ import java.util.Set;
  */
 @SuppressWarnings("UnusedReturnValue")
 public class FileTreeWalker {
+    /**
+     * The default list of glob patterns for files and folders to ignore
+     * when walking the file tree. The default list ignores dot-files and
+     * dot-folders.
+     */
     public static final List<String> DEFAULT_EXCLUSIONS = List.of(
         // Skip dot-files and dot-folders (but not "." or "..")
         "/.[!.]*",

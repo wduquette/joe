@@ -7,6 +7,7 @@ import com.wjduquette.joe.util.FileTreeWalker;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -110,15 +111,30 @@ public class ConsolePackage extends NativePackage {
         // @type Console
         // This static type provides a modicum of access to the console
         // environment, sufficient to writing simple scripts.
+        //
+        // @typeTopic cwd
+        // %title The Current Working Directory
+        // The Java application's current working directory is set by the
+        // operating system when the application begins, and cannot be changed.
+        // For convenience, `Console` maintains its own current working
+        // directory, returned by the [[static:Console.pwd]] method.
+        // The `pwd()` is initialized to that of the application, but can be
+        // changed using the [[static:Console.cd]] method. All relative paths
+        // passed into the methods in this singleton are resolved relative to
+        // the `pwd()`.
         ConsoleSingleton() {
             super("Console");
             staticType();
             staticMethod("args",         this::_args);
             staticMethod("cd",           this::_cd);
+            staticMethod("delete",       this::_delete);
             staticMethod("exec",         this::_exec);
+            staticMethod("exists",       this::_exists);
             staticMethod("exit",         this::_exit);
             staticMethod("findInFolder", this::_findInFolder);
             staticMethod("findInTree",   this::_findInTree);
+            staticMethod("isFile",       this::_isFile);
+            staticMethod("isFolder",     this::_isFolder);
             staticMethod("mkdir",        this::_mkdir);
             staticMethod("pwd",          this::_pwd);
             staticMethod("read",         this::_read);
@@ -132,7 +148,7 @@ public class ConsolePackage extends NativePackage {
 
         //**
         // @static args
-        // %result List
+        // %result joe.List
         // Returns a list of the arguments passed to the command line, as
         // filtered by the application.
         private Object _args(Joe joe, Args args) {
@@ -143,7 +159,7 @@ public class ConsolePackage extends NativePackage {
         //**
         // @static cd
         // %args path
-        // %result Path
+        // %result joe.Path
         // Changes the current working directory to the given path.  If
         // the path is relative, it is treated as relative to the
         // current working directory.
@@ -154,10 +170,31 @@ public class ConsolePackage extends NativePackage {
         }
 
         //**
+        // @static delete
+        // %args path
+        // Deletes the entry at the given *path*, which is relative to the
+        // [[static:Console.pwd]]. Folders can only be
+        // deleted when empty. It is not an error if the file doesn't exist.
+        private Object _delete(Joe joe, Args args) {
+            args.arity(1, "Console.delete(path)");
+            var path = toResolvedPath(joe, args.next());
+            try {
+                Files.deleteIfExists(path);
+            } catch (DirectoryNotEmptyException ex) {
+                throw new JoeError("Folder not empty, cannot delete: '" +
+                    path + "'.");
+            } catch (IOException ex) {
+                throw new JoeError("Error deleting path: " +
+                    ex.getMessage(), ex);
+            }
+            return null;
+        }
+
+        //**
         // @static exec
         // %args cmd, ...
         // %args list
-        // %result output
+        // %result joe.String
         // Executes an operating system command and returns all text
         // output, throwing an `Error` on any IO or execution error
         // or on a non-zero exit code.
@@ -224,6 +261,18 @@ public class ConsolePackage extends NativePackage {
         }
 
         //**
+        // @static exists
+        // %args path
+        // %result joe.Boolean
+        // Returns true if the *path* exists on the disk, and false otherwise.
+        // The path is relative to the [[static:Console.pwd]].
+        private Object _exists(Joe joe, Args args) {
+            args.arity(1, "Console.exists(path)");
+            var path = toResolvedPath(joe, args.next());
+            return Files.exists(path);
+        }
+
+        //**
         // @static exit
         // %args [code]
         // Exits the application with the given exit *code*, which defaults
@@ -241,7 +290,7 @@ public class ConsolePackage extends NativePackage {
         //**
         // @static findInFolder
         // %args folder, [pattern]
-        // %result list
+        // %result joe.List
         // Returns a list of paths of the entries in the given disk
         // *folder*, a [[joe.Path]] value relative to the
         // [[static:Console.pwd]]. If given, the *pattern* is
@@ -249,7 +298,7 @@ public class ConsolePackage extends NativePackage {
         // Only entries matching the pattern will be included.
         private Object _findInFolder(Joe joe, Args args) {
             args.arityRange(1, 2, "Console.findInFolder(folder, [pattern])");
-            var folder = cwd.resolve(joe.toPath(args.next()));
+            var folder = toResolvedPath(joe, args.next());
             var pattern = args.hasNext()
                 ? joe.toString(args.next())
                 : null;
@@ -276,14 +325,38 @@ public class ConsolePackage extends NativePackage {
         //**
         // @static findInTree
         // %args root
-        // %result list
+        // %result joe.List
         // Returns a [[FileTreeWalker]] for finding the
         // [[joe.Path|Paths]] in the file tree with the given *root* folder.
         // The *root* is relative to the [[static:Console.pwd]] path.
         private Object _findInTree(Joe joe, Args args) {
             args.arity(1, "Console.findInTree(root)");
-            var root = cwd.resolve(joe.toPath(args.next()));
+            var root = toResolvedPath(joe, args.next());
             return new FileTreeWalker(root);
+        }
+
+        //**
+        // @static isFile
+        // %args path
+        // %result joe.Boolean
+        // Returns true if the *path* exists on the disk and is a regular
+        // file. The path is relative to the [[static:Console.pwd]].
+        private Object _isFile(Joe joe, Args args) {
+            args.arity(1, "Console.isFile(path)");
+            var path = toResolvedPath(joe, args.next());
+            return Files.isRegularFile(path);
+        }
+
+        //**
+        // @static isFolder
+        // %args path
+        // %result joe.Boolean
+        // Returns true if the *path* exists on the disk and is a folder.
+        // The path is relative to the [[static:Console.pwd]].
+        private Object _isFolder(Joe joe, Args args) {
+            args.arity(1, "Console.isFolder(path)");
+            var path = toResolvedPath(joe, args.next());
+            return Files.isDirectory(path);
         }
 
         //**
@@ -306,7 +379,7 @@ public class ConsolePackage extends NativePackage {
 
         //**
         // @static pwd
-        // %result Path
+        // %result joe.Path
         // Returns the current working directory.
         private Object _pwd(Joe joe, Args args) {
             args.arity(0, "Console.pwd()");
@@ -315,7 +388,7 @@ public class ConsolePackage extends NativePackage {
 
         //**
         // @static read
-        // %result String
+        // %result joe.String
         // Returns a string from standard input, or null at EOF.
         private Object _read(Joe joe, Args args) {
             args.arity(0, "Console.read()");
@@ -350,7 +423,7 @@ public class ConsolePackage extends NativePackage {
         //**
         // @static readFile
         // %args filePath
-        // %result String
+        // %result joe.String
         // Reads the contents of the file at the given *filePath* and
         // returns it as a string.
         private Object _readFile(Joe joe, Args args) {
@@ -366,7 +439,7 @@ public class ConsolePackage extends NativePackage {
         //**
         // @static readLines
         // %args filePath
-        // %result List
+        // %result joe.List
         // Reads the contents of the file at the given *filePath* and
         // returns it as a list of line strings
         private Object _readLines(Joe joe, Args args) {
