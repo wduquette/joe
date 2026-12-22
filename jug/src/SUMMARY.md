@@ -76,7 +76,7 @@
 @:indent 2
 @:packageIndex joe
 @:packageIndex joe.text
-@:packageIndex joe.console
+@:packageIndex joe.system
 @:packageIndex joe.win
 @:packageIndex joe.test
 @:packageIndex joe.doc

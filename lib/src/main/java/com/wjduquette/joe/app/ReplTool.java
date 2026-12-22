@@ -4,7 +4,7 @@ import com.wjduquette.joe.Joe;
 import com.wjduquette.joe.JoeError;
 import com.wjduquette.joe.PackageFinder;
 import com.wjduquette.joe.SyntaxError;
-import com.wjduquette.joe.console.ConsolePackage;
+import com.wjduquette.joe.system.SystemPackage;
 import com.wjduquette.joe.tools.Tool;
 import com.wjduquette.joe.tools.ToolInfo;
 
@@ -108,7 +108,7 @@ public class ReplTool implements Tool {
         this.joe = new Joe(engineType);
         joe.setDebug(debug);
 
-        var consolePackage = new ConsolePackage();
+        var consolePackage = new SystemPackage();
         consolePackage.setScript("<repl>");
         consolePackage.getArgs().addAll(List.of(args));
         joe.installPackage(consolePackage);

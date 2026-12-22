@@ -1,7 +1,7 @@
 package com.wjduquette.joe.runner;
 
 import com.wjduquette.joe.*;
-import com.wjduquette.joe.console.ConsolePackage;
+import com.wjduquette.joe.system.SystemPackage;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -77,7 +77,7 @@ public class JoeRunner {
         joe.setDebug(debug);
 
         // NEXT, install and register the default packages.
-        var consolePackage = new ConsolePackage();
+        var consolePackage = new SystemPackage();
         consolePackage.setScript(scriptPath);
         consolePackage.getArgs().addAll(scriptArgs);
         joe.installPackage(consolePackage);

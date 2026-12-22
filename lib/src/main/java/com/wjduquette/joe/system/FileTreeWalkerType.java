@@ -1,4 +1,4 @@
-package com.wjduquette.joe.console;
+package com.wjduquette.joe.system;
 
 import com.wjduquette.joe.Args;
 import com.wjduquette.joe.Joe;
@@ -23,7 +23,7 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
         super("FileTreeWalker");
 
         //**
-        // @package joe.console
+        // @package joe.system
         // @type FileTreeWalker
         // A `FileTreeWalker` is a tool for finding the paths of the folders and
         // files within a folder tree on the disk, optionally matching them
@@ -64,7 +64,10 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
     // %args [root]
     // Creates a walker, optionally with the given root folder.
     // The *root*, if given, is relative to the application's
-    // current working directory.
+    // current working directory, not to [[static:System.pwd]].
+    //
+    // It is more usual to create a `FileTreeWalker` using
+    // [[static:System.findInTree]] than to use this initializer.
     private Object _initializer(Joe joe, Args args) {
         args.arityRange(0, 1, "FileTreeWalker([root])");
         if (args.hasNext()) {
@@ -182,7 +185,8 @@ public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
     // %args path
     // %result this
     // Sets the root of the file tree to search. The *path* is relative to the
-    // Java application's current working directory.
+    // Java application's current working directory, not to
+    // [[static:System.pwd]].
     private Object _root(FileTreeWalker walker, Joe joe, Args args) {
         args.arity(1, "root(path)");
         walker.root(joe.toPath(args.next()));
