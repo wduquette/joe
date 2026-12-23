@@ -6,6 +6,7 @@ import com.wjduquette.joe.ProxyType;
 import com.wjduquette.joe.StringFormatter;
 
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +41,7 @@ public class StringType extends ProxyType<String> {
         method("contains",            this::_contains);
         method("endsWith",            this::_endsWith);
         method("equalsIgnoreCase",    this::_equalsIgnoreCase);
+        method("find",                this::_find);
         method("indent",              this::_indent);
         method("indexOf",             this::_indexOf);
         method("isBlank",             this::_isBlank);
@@ -232,6 +234,18 @@ public class StringType extends ProxyType<String> {
     }
 
     //**
+    // @method find
+    // %args pattern
+    // %result Boolean
+    // Returns `true` if the regex *pattern* matches some substring of the
+    // entire string, and `false` otherwise.
+    private Object _find(String value, Joe joe, Args args) {
+        args.arity(1, "find(pattern)");
+        return Pattern.compile(joe.toString(args.next()))
+            .matcher(value).find();
+    }
+
+    //**
     // @method indent
     // %args n
     // %result String
@@ -333,7 +347,7 @@ public class StringType extends ProxyType<String> {
     // @method matches
     // %args pattern
     // %result Boolean
-    // Returns `true` if this string matches the regex pattern, and
+    // Returns `true` if the regex *pattern* matches the entire string, and
     // `false` otherwise.
     private Object _matches(String value, Joe joe, Args args) {
         args.arity(1, "matches(pattern)");
