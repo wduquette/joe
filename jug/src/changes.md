@@ -4,16 +4,25 @@
 
 The next release will probably be Joe v1.0.0.
 
+- Bug fixes
+  - Fixed the `bin/*` launcher scripts to properly handle arguments containing
+    whitespace.
+  - `joe.system.System.readLines()` no longer returns a list containing 
+    a second list.
+  - `joe.text.TextBuilder.println()` now prints a newline if the argument
+    is omitted.
 - Standard Library
-  - Added [[method:joe.String.matchesGlob]] to [[joe.String]].
+  - Added [[method:joe.String.find]] and [[method:joe.String.matchesGlob]] 
+    to [[joe.String]].
   - Added [[method:joe.Path.matches]] to [[joe.Path]].
   - Renamed the `joe.console` package to [[joe.system]] and the 
     `joe.console.Console` singleton to [[joe.system.System]].
-  - Added numerous methods to [[joe.system.System]]:
-    - `delete()`, `exec()`, `exists()`, `findInFolder()`, `findInTree()`,
-      `isFile()`, `isFolder()`.
   - Added [[joe.system.FileTreeWalker]], a fluent API object returned by
     [[static:joe.system.System.findInTree]].
+  - Added [[joe.system.Executor]].
+  - Added numerous methods to [[joe.system.System]]:
+      - `delete()`, `execute()`, `exists()`, `findInFolder()`, `findInTree()`,
+        `isFile()`, `isFolder()`, `run()`.
 
 ## Changes in 0.9.0 (15 August 2026)
 
