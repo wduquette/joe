@@ -114,12 +114,15 @@ public class TextBuilderClass extends ProxyType<TextBuilder> {
 
     //**
     // @method println
-    // %args value
+    // %args [value]
     // %result this
     // Adds the value to the buffer, followed by a new line.
     private Object _println(TextBuilder buff, Joe joe, Args args) {
-        args.arity(1, "println(value)");
-        buff.append(joe.stringify(args.next())).append("\n");
+        args.arityRange(0, 1, "println([value])");
+        if (args.hasNext()) {
+            buff.append(joe.stringify(args.next()));
+        }
+        buff.append("\n");
         return buff;
     }
 
