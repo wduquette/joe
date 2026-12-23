@@ -384,10 +384,9 @@ public class SystemPackage extends NativePackage {
         private Object _readLines(Joe joe, Args args) {
             args.arity(1, "System.readLines(filePath)");
             var filePath = toResolvedPath(joe, args.next());
-            var result = new ListValue();
             try {
-                result.add(Files.readAllLines(filePath));
-                return result;
+                var list = Files.readAllLines(filePath);
+                return joe.wrapList(list, String.class);
             } catch (IOException ex) {
                 throw new JoeError("Could not write file: " + ex.getMessage());
             }
