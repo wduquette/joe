@@ -12,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * A package that provides basic access to the operating system: execution
@@ -59,6 +58,7 @@ public class SystemPackage extends NativePackage {
         super("joe.system");
 
         type(new SystemSingleton());
+        type(new ExecutorType());
         type(new FileTreeWalkerType());
     }
 
@@ -131,7 +131,7 @@ public class SystemPackage extends NativePackage {
             staticMethod("args",         this::_args);
             staticMethod("cd",           this::_cd);
             staticMethod("delete",       this::_delete);
-            staticMethod("exec",         this::_exec);
+            staticMethod("execute",      this::_execute);
             staticMethod("exists",       this::_exists);
             staticMethod("exit",         this::_exit);
             staticMethod("findInFolder", this::_findInFolder);
@@ -143,6 +143,7 @@ public class SystemPackage extends NativePackage {
             staticMethod("read",         this::_read);
             staticMethod("readFile",     this::_readFile);
             staticMethod("readLines",    this::_readLines);
+            staticMethod("run",          this::_run);
             staticMethod("writeFile",    this::_writeFile);
         }
 
@@ -194,73 +195,24 @@ public class SystemPackage extends NativePackage {
         }
 
         //**
-        // @static exec
+        // @static execute
         // %args cmd, ...
         // %args list
-        // %result joe.String
-        // Executes an operating system command and returns all text
-        // output, throwing an `Error` on any IO or execution error
-        // or on a non-zero exit code.
+        // %result Executor
+        // Prepares to execute an operating system command, returning an
+        // [[Executor]] for further configuration. The command
+        // executes in the current working directory by default.
         //
         // The command may be passed as a command plus individual
         // arguments or as a list of the command and its arguments.
-        //
-        // ```joe
-        // var out = System.exec("ls", "-1");   // OR
-        // var out = System.exec(["ls", "-1"]);
-        // ```
-        //
-        // No shell expansion is done on the arguments, i.e., the following
-        // will yield an error:
-        //
-        // ```joe
-        // var out = System.exec("ls", "*.txt");
-        // ```
-        private Object _exec(Joe joe, Args args) {
-            args.arityMin(1, "System.exec(cmd, ...) or System.exec(list)");
+        private Object _execute(Joe joe, Args args) {
+            args.arityMin(1, "System.execute(cmd, ...) or System.execute(list)");
             var list = args.expandOrRemaining().remainderAsList().stream()
                 .map(Objects::toString)
                 .toList();
-
-            // FIRST, build and start the process.
-            Process process;
-            try {
-                process = new ProcessBuilder(list)
-                    .directory(cwd.toFile())
-                    .redirectErrorStream(true)
-                    .redirectOutput(ProcessBuilder.Redirect.PIPE)
-                    .start();
-            } catch (IOException ex) {
-                throw new JoeError("IO Error on command: " +
-                    ex.getMessage(), ex);
-            }
-
-            // NEXT, wait for it to conclude, and get its output.
-            try {
-                process.waitFor();
-            } catch (InterruptedException ex) {
-                throw new JoeError(
-                    "Executing process interrupted by some thread: "
-                    + ex.getMessage(), ex);
-            }
-
-            String output;
-
-            try (var reader = process.inputReader()) {
-                output = reader.lines().collect(Collectors.joining("\n"));
-            } catch (IOException ex) {
-                throw new JoeError("Error reading execution output: "
-                    + ex.getMessage(), ex);
-            }
-
-            var code = process.exitValue();
-
-            if (code == 0) {
-                return output;
-            } else {
-                throw new JoeError("Execution failed with code " +
-                    code + ":\n" + output);
-            }
+            return new Executor()
+                .folder(cwd)
+                .command(list);
         }
 
         //**
@@ -408,22 +360,6 @@ public class SystemPackage extends NativePackage {
         }
 
         //**
-        // @static writeFile
-        // %args filePath, text
-        // Writes the *text* as a file at the given *filePath*.
-        private Object _writeFile(Joe joe, Args args) {
-            args.arity(2, "System.writeFile(filePath, text)");
-            var filePath = toResolvedPath(joe, args.next());
-            var text = joe.toString(args.next());
-            try {
-                Files.writeString(filePath, text);
-            } catch (IOException ex) {
-                throw new JoeError("Could not write file: " + ex.getMessage());
-            }
-            return null;
-        }
-
-        //**
         // @static readFile
         // %args filePath
         // %result joe.String
@@ -455,6 +391,62 @@ public class SystemPackage extends NativePackage {
             } catch (IOException ex) {
                 throw new JoeError("Could not write file: " + ex.getMessage());
             }
+        }
+
+        //**
+        // @static run
+        // %args cmd, ...
+        // %args list
+        // %result joe.String
+        // Runs an operating system command in the current working directory
+        // and returns all text output, throwing an `Error` on any IO or
+        // execution error or on a non-zero exit code.
+        //
+        // The command may be passed as a command plus individual
+        // arguments or as a list of the command and its arguments.
+        //
+        // ```joe
+        // var out = System.run("ls", "-1");   // OR
+        // var out = System.run(["ls", "-1"]);
+        // ```
+        //
+        // No shell expansion is done on the arguments, i.e., the following
+        // will yield an error:
+        //
+        // ```joe
+        // var out = System.run("ls", "*.txt");
+        // ```
+        //
+        // `System.run()` is suitable for simple use cases. For more complex
+        // use cases, consider `System.execute()`.
+        private Object _run(Joe joe, Args args) {
+            args.arityMin(1, "System.run(cmd, ...) or System.run(list)");
+            var list = args.expandOrRemaining().remainderAsList().stream()
+                .map(Objects::toString)
+                .toList();
+            return new Executor()
+                .folder(cwd)
+                .command(list)
+                .mergeStandardError(true)
+                .throwOnNonZero(true)
+                .run()
+                .getStandardOutput();
+        }
+
+        //**
+        // @static writeFile
+        // %args filePath, text
+        // Writes the *text* as a file at the given *filePath*.
+        private Object _writeFile(Joe joe, Args args) {
+            args.arity(2, "System.writeFile(filePath, text)");
+            var filePath = toResolvedPath(joe, args.next());
+            var text = joe.toString(args.next());
+            try {
+                Files.writeString(filePath, text);
+            } catch (IOException ex) {
+                throw new JoeError("Could not write file: " + ex.getMessage());
+            }
+            return null;
         }
     }
 

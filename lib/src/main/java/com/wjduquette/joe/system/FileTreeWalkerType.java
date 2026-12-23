@@ -3,16 +3,12 @@ package com.wjduquette.joe.system;
 import com.wjduquette.joe.Args;
 import com.wjduquette.joe.Joe;
 import com.wjduquette.joe.ProxyType;
-import com.wjduquette.joe.types.ErrorType;
 import com.wjduquette.joe.util.FileTreeWalker;
 
 /**
  * The type proxy for {@link FileTreeWalker} values.
  */
 public class FileTreeWalkerType extends ProxyType<FileTreeWalker> {
-    /** The proxy's TYPE constant. */
-    public static final ErrorType TYPE = new ErrorType();
-
     //-------------------------------------------------------------------------
     // Constructor
 
